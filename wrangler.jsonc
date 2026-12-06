@@ -6,9 +6,13 @@
     { "type": "Text", "globs": ["**/*.html", "**/*.css", "**/app.js", "**/participant.js", "**/reveal.js"], "fallthrough": false }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "SUBMISSIONS", "class_name": "Submissions" }]
+    "bindings": [
+      { "name": "SUBMISSIONS", "class_name": "Submissions" },
+      { "name": "SECRET_DRAW", "class_name": "SecretDraw" }
+    ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Submissions"] }
+    { "tag": "v1", "new_sqlite_classes": ["Submissions"] },
+    { "tag": "v2", "new_sqlite_classes": ["SecretDraw"] }
   ]
 }

@@ -49,7 +49,6 @@ export class Submissions extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS secret_draw (token TEXT PRIMARY KEY, recipient TEXT NOT NULL)");
   }
 
   add(name) {
@@ -58,6 +57,14 @@ export class Submissions extends DurableObject {
 
   list(after) {
     return this.sql.exec("SELECT id, name FROM submissions WHERE id > ? ORDER BY id LIMIT 250", after).toArray();
+  }
+}
+
+export class SecretDraw extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS secret_draw (token TEXT PRIMARY KEY, recipient TEXT NOT NULL)");
   }
 
   draw(names) {
@@ -78,7 +85,7 @@ export class Submissions extends DurableObject {
   }
 
   reveal(token) {
-    return this.sql.exec("SELECT recipient FROM secret_draw WHERE token = ?", token).toArray()[0]?.recipient ?? null;
+    return this.sql.exec("SELECT recipient FROM secret_draw WHERE token = ?", token).toArray()[0]?.recipient ?? "";
   }
 }
 
@@ -117,7 +124,7 @@ export default {
         if (typeof data?.token !== "string" || !/^[0-9a-f-]{36}$/.test(data.token)) {
           return json({ error: "El enlace no es válido." }, 404);
         }
-        const recipient = await env.SUBMISSIONS.getByName("giro").reveal(data.token);
+        const recipient = await env.SECRET_DRAW.getByName("giro").reveal(data.token);
         return recipient ? json({ recipient }) : json({ error: "El enlace no es válido o pertenece a un sorteo anterior." }, 404);
       }
       const names = data?.names;
@@ -129,7 +136,7 @@ export default {
       if (new Set(normalized).size !== names.length) {
         return json({ error: "Hay nombres repetidos. Usa el apellido u otro dato para distinguirlos." }, 400);
       }
-      return json({ links: await env.SUBMISSIONS.getByName("giro").draw(names) }, 201);
+      return json({ links: await env.SECRET_DRAW.getByName("giro").draw(names) }, 201);
     }
 
     if (request.method === "POST" && pathname === "/api/join") {
