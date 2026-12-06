@@ -2,36 +2,31 @@
 import adminPage from "./index.html";
 import participantPage from "./participant.html";
 import adminScript from "./app.js";
+import organizerScript from "./organizer.js";
 import participantScript from "./participant.js";
 import revealPage from "./reveal.html";
 import revealScript from "./reveal.js";
 import styles from "./styles.css";
+import { updateSecret, validToken } from "./secret-store.mjs";
 
 const files = {
   "/": [participantPage, "text/html"],
   "/admin": [adminPage, "text/html"],
   "/app.js": [adminScript, "text/javascript"],
+  "/organizer.js": [organizerScript, "text/javascript"],
   "/participant.js": [participantScript, "text/javascript"],
   "/amigo": [revealPage, "text/html"],
   "/reveal.js": [revealScript, "text/javascript"],
   "/styles.css": [styles, "text/css"]
 };
-const privatePaths = new Set(["/admin", "/app.js", "/api/participants", "/api/secret-draw"]);
-const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+const privatePaths = new Set(["/admin", "/app.js", "/organizer.js", "/api/participants", "/api/secret"]);
+const headers = {
+  "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"
+};
 const encoder = new TextEncoder();
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers });
-}
-
-function randomIndex(length) {
-  const number = new Uint32Array(1);
-  const range = 2 ** 32;
-  const limit = range - range % length;
-  do {
-    crypto.getRandomValues(number);
-  } while (number[0] >= limit);
-  return number[0] % length;
 }
 
 async function isAdmin(request, password) {
@@ -49,10 +44,19 @@ export class Submissions extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS public_contacts (id TEXT PRIMARY KEY)");
   }
 
   add(name) {
     this.sql.exec("INSERT INTO submissions (name) VALUES (?)", name);
+  }
+
+  addContact(id, name) {
+    this.ctx.storage.transactionSync(() => {
+      if (this.sql.exec("SELECT id FROM public_contacts WHERE id = ?", id).toArray().length) return;
+      this.sql.exec("INSERT INTO public_contacts (id) VALUES (?)", id);
+      this.add(name);
+    });
   }
 
   list(after) {
@@ -65,27 +69,11 @@ export class SecretDraw extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS secret_draw (token TEXT PRIMARY KEY, recipient TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS secret_state (id INTEGER PRIMARY KEY, value TEXT NOT NULL)");
   }
 
-  draw(names) {
-    const order = names.map((_, index) => index);
-    for (let index = order.length - 1; index > 0; index--) {
-      const other = randomIndex(index + 1);
-      [order[index], order[other]] = [order[other], order[index]];
-    }
-    const links = names.map((name) => ({ name, token: crypto.randomUUID() }));
-    this.ctx.storage.transactionSync(() => {
-      this.sql.exec("DELETE FROM secret_draw");
-      for (const [index, giver] of order.entries()) {
-        const recipient = order[(index + 1) % order.length];
-        this.sql.exec("INSERT INTO secret_draw (token, recipient) VALUES (?, ?)", links[giver].token, names[recipient]);
-      }
-    });
-    return links;
-  }
-
-  reveal(token) {
-    return this.sql.exec("SELECT recipient FROM secret_draw WHERE token = ?", token).toArray()[0]?.recipient ?? "";
+  update(action, data) {
+    return updateSecret(this.ctx.storage, action, data);
   }
 }
 
@@ -104,8 +92,11 @@ export default {
       }
     }
 
-    if (request.method === "GET" && Object.hasOwn(files, pathname)) {
-      const [content, type] = files[pathname];
+    const match = pathname.startsWith("/amigo-secreto/") && validToken(pathname.split("/")[2]) &&
+      pathname.split("/").length === 3;
+    const file = match ? "/amigo" : pathname;
+    if (request.method === "GET" && Object.hasOwn(files, file)) {
+      const [content, type] = files[file];
       return new Response(content, { headers: { ...headers, "Content-Type": type + "; charset=utf-8" } });
     }
 
@@ -115,28 +106,38 @@ export default {
       return json(await env.SUBMISSIONS.getByName("giro").list(after));
     }
 
-    if (request.method === "POST" && ["/api/secret-draw", "/api/reveal"].includes(pathname)) {
-      if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
+    const secret = env.SECRET_DRAW.getByName("giro");
+    if (request.method === "GET" && pathname === "/api/secret") {
+      const result = await secret.update("status", {});
+      return json(result.body, result.status);
+    }
+    const publicActions = {
+      "/api/reveal": "reveal", "/api/reveal-info": "info", "/api/register": "register"
+    };
+    if (request.method === "POST" && (pathname === "/api/secret" || Object.hasOwn(publicActions, pathname))) {
+      const type = request.headers.get("Content-Type")?.split(";")[0].trim();
+      if (type !== "application/json" || Number(request.headers.get("Content-Length")) > 8192) {
         return json({ error: "Solicitud inválida." }, 400);
       }
-      const data = await request.json().catch(() => null);
-      if (pathname === "/api/reveal") {
-        if (typeof data?.token !== "string" || !/^[0-9a-f-]{36}$/.test(data.token)) {
-          return json({ error: "El enlace no es válido." }, 404);
-        }
-        const recipient = await env.SECRET_DRAW.getByName("giro").reveal(data.token);
-        return recipient ? json({ recipient }) : json({ error: "El enlace no es válido o pertenece a un sorteo anterior." }, 404);
+      const body = await request.text().catch(() => "");
+      let data;
+      try {
+        if (encoder.encode(body).length > 8192) throw new Error();
+        data = JSON.parse(body);
+      } catch {
+        return json({ error: "Solicitud inválida." }, 400);
       }
-      const names = data?.names;
-      if (!Array.isArray(names) || names.length < 2 ||
-          names.some((name) => typeof name !== "string" || !name.trim())) {
-        return json({ error: "Agrega al menos dos participantes con nombre." }, 400);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return json({ error: "Solicitud inválida." }, 400);
+      const action = publicActions[pathname] ?? data.action;
+      if (pathname === "/api/secret" && !["contact", "delete", "event", "draw", "reset", "share"].includes(action)) {
+        return json({ error: "Solicitud inválida." }, 400);
       }
-      const normalized = names.map((name) => name.trim().normalize("NFC").toLocaleLowerCase("es"));
-      if (new Set(normalized).size !== names.length) {
-        return json({ error: "Hay nombres repetidos. Usa el apellido u otro dato para distinguirlos." }, 400);
+      const result = await secret.update(action, data);
+      if (action === "register" && result.status === 200) {
+        await env.SUBMISSIONS.getByName("giro").addContact(result.body.id, result.body.name);
+        return json({ ok: true }, 201);
       }
-      return json({ links: await env.SECRET_DRAW.getByName("giro").draw(names) }, 201);
+      return json(result.body, result.status);
     }
 
     if (request.method === "POST" && pathname === "/api/join") {

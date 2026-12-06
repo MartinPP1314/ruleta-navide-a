@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 const byId = (id) => document.getElementById(id);
 const disc = byId("disc");
@@ -21,7 +21,6 @@ let state = { names: [], history: [], sequence: 0, sound: false, nextId: 0, last
 let angle = 0;
 let winnerId = null;
 let spinning = false;
-let assigning = false;
 let audio;
 let tickTimer;
 
@@ -118,13 +117,11 @@ function drawWheel() {
 
 function updateControls() {
   const count = state.names.length;
-  const busy = spinning || assigning;
+  const busy = spinning;
   for (const id of ["name", "add"]) byId(id).disabled = busy;
   for (const id of ["spin", "clear-names"]) byId(id).disabled = busy || count === 0;
   byId("shuffle").disabled = busy || count < 2;
   byId("reset").disabled = busy || (angle === 0 && winnerId === null);
-  byId("secret-draw").disabled = busy || count < 2 ||
-    state.secretDraw?.signature === secretSignature();
   byId("clear-history").disabled = spinning || state.history.length === 0;
   byId("names").querySelectorAll("button").forEach((button) => { button.disabled = busy; });
   byId("sound").setAttribute("aria-pressed", String(state.sound));
@@ -158,6 +155,11 @@ function renderNames() {
     fragment.append(row);
   }
   list.replaceChildren(fragment);
+  byId("wheel-name-options").replaceChildren(...state.names.map((entry) => {
+    const option = document.createElement("option");
+    option.value = entry.name;
+    return option;
+  }));
   byId("empty-names").hidden = state.names.length > 0;
 }
 
@@ -201,69 +203,6 @@ function randomIndex(length) {
   } while (buffer[0] >= limit);
   return buffer[0] % length;
 }
-
-function secretSignature() {
-  return JSON.stringify([...state.names].sort((first, second) => first.id - second.id));
-}
-
-function renderSecretLinks() {
-  const fragment = document.createDocumentFragment();
-  for (const entry of state.secretDraw?.links ?? []) {
-    const row = document.createElement("li");
-    const name = document.createElement("span");
-    const copy = document.createElement("button");
-    name.className = "list-name";
-    name.textContent = entry.name;
-    copy.className = "button";
-    copy.type = "button";
-    copy.textContent = "Copiar enlace";
-    copy.setAttribute("aria-label", `Copiar enlace para ${entry.name}`);
-    copy.addEventListener("click", async () => {
-      const url = new URL("/amigo", location.origin);
-      url.hash = entry.token;
-      try {
-        await navigator.clipboard.writeText(url.href);
-        byId("secret-status").textContent = `Enlace de ${entry.name} copiado.`;
-      } catch {
-        window.prompt(`Copia el enlace de ${entry.name}`, url.href);
-      }
-    });
-    row.append(name, copy);
-    fragment.append(row);
-  }
-  byId("secret-links").replaceChildren(fragment);
-}
-
-byId("secret-draw").addEventListener("click", async () => {
-  const signature = secretSignature();
-  if (assigning || spinning || state.names.length < 2 || state.secretDraw?.signature === signature) return;
-  if (state.secretDraw && !window.confirm("¿Crear un nuevo sorteo? Los enlaces del sorteo anterior dejarán de funcionar.")) return;
-  assigning = true;
-  updateControls();
-  const status = byId("secret-status");
-  status.textContent = "Generando enlaces privados…";
-  try {
-    const response = await fetch("/api/secret-draw", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ names: state.names.map((entry) => entry.name) })
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      status.textContent = data.error;
-      return;
-    }
-    state.secretDraw = { signature, links: data.links };
-    save();
-    renderSecretLinks();
-    status.textContent = "Enlaces listos. Envía cada enlace por privado.";
-  } catch {
-    status.textContent = "No se pudieron generar los enlaces. Inténtalo de nuevo.";
-  } finally {
-    assigning = false;
-    updateControls();
-  }
-});
 
 function prepareAudio() {
   if (!state.sound || !window.AudioContext) return;
@@ -418,17 +357,16 @@ byId("result").addEventListener("close", () => {
 });
 
 renderHistory();
-renderSecretLinks();
 renderWheelState();
 
 async function receiveParticipants() {
   try {
-    if (spinning || assigning || byId("result").open) return;
+    if (spinning || byId("result").open) return;
     const response = await fetch(`/api/participants?after=${state.lastSubmission}`);
     if (!response.ok) throw new Error("No se pudo consultar la lista.");
     const submissions = await response.json();
     byId("connection").textContent = "";
-    if (spinning || assigning || byId("result").open || !submissions.length) return;
+    if (spinning || byId("result").open || !submissions.length) return;
 
     for (const submission of submissions) {
       state.names.push({ id: state.nextId++, name: submission.name });

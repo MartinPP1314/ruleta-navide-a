@@ -15,13 +15,14 @@ form.addEventListener("submit", async (event) => {
   }
 
   submit.disabled = true;
-  nameInput.readOnly = true;
+  const fields = Object.fromEntries(new FormData(form));
+  for (const input of form.querySelectorAll("input")) input.readOnly = true;
   status.textContent = "Enviando…";
   try {
-    const reply = await fetch("/api/join", {
+    const reply = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name })
+      body: JSON.stringify({ ...fields, name })
     });
     const result = await reply.json();
     if (!reply.ok) {
@@ -29,11 +30,11 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     form.reset();
-    status.textContent = "Tu nombre se agregó al sorteo.";
+    status.textContent = "Ya estás inscrito en el amigo secreto.";
   } catch {
     status.textContent = "No se pudo enviar tu nombre. Inténtalo de nuevo.";
   } finally {
     submit.disabled = false;
-    nameInput.readOnly = false;
+    for (const input of form.querySelectorAll("input")) input.readOnly = false;
   }
 });

@@ -90,3 +90,40 @@ dialog::backdrop { background: #0a0615be; }
 .join-status { color: var(--muted); line-height: 1.5; margin: 12px 0 0; }
 .join-status:empty { display: none; }
 .secret-hint { text-align: left; margin-bottom: 12px; }
+.organizer { margin-top: 22px; }
+.organizer h3 { margin: 0 0 12px; font-size: 1rem; }
+.organizer-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 16px; align-items: start; }
+.organizer-forms details { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.organizer-forms summary { cursor: pointer; font-weight: 650; }
+.organizer-forms details form { margin-top: 12px; }
+.organizer-forms input, .organizer-forms textarea, .phone-fields input, #reveal-pin { display: block; margin-top: 4px; }
+.organizer-forms textarea { width: 100%; background: #130f20; color: inherit; font: inherit; border: 1px solid #4f405f; border-radius: 10px; padding: 8px 11px; resize: vertical; }
+.organizer-forms .check-field { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.organizer-forms .check-field input { width: auto; min-height: auto; }
+.organizer-fields, .phone-fields { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone-fields { grid-template-columns: minmax(60px, 1fr) minmax(0, 3fr); margin-top: 6px; }
+.organizer-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.organizer-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.whatsapp { background: #244039; border-color: #427964; }
+.organizer-table { margin-top: 15px; overflow-x: auto; }
+.organizer table { width: 100%; border-collapse: collapse; text-align: left; }
+.organizer th, .organizer td { padding: 9px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.organizer small { display: block; color: var(--muted); font-weight: normal; margin-top: 4px; }
+#secret-progress { margin-top: 14px; }
+#reveal-progress { width: 100%; accent-color: var(--accent); }
+.organizer .secret-hint { margin: 10px 0 0; }
+.reveal-card { position: relative; overflow: hidden; text-align: center; }
+.reveal-card #pin-field { text-align: left; max-width: 170px; margin: auto; }
+.reveal-card dl { text-align: left; margin: 24px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.reveal-card dt { color: var(--accent); font-weight: 700; margin-top: 8px; }
+.reveal-card dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#recipient { font-size: clamp(1.7rem, 7vw, 2.6rem); color: var(--accent); font-weight: 800; overflow-wrap: anywhere; margin: 8px 0; }
+#secret-result { animation: reveal .45s ease both; }
+.gift { width: 84px; height: 68px; margin: 44px auto 20px; position: relative; border-radius: 5px 5px 11px 11px; background: linear-gradient(90deg, #7657bf 41%, #ffc47f 41% 59%, #7657bf 59%); }
+.gift span { position: absolute; width: 100px; height: 19px; left: -8px; top: -7px; border-radius: 5px; background: linear-gradient(90deg, #bb9aff 42%, #ffd9a0 42% 58%, #bb9aff 58%); transform-origin: left center; animation: gift-bob 2s ease-in-out infinite; }
+.gift span::after { content: "♥"; color: #ffd9a0; position: absolute; left: 38px; top: -28px; font-size: 26px; }
+.gift-open span { animation: gift-open .5s ease both; }
+.reveal-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+@keyframes gift-bob { 50% { transform: translateY(-4px) rotate(-3deg); } }
+@keyframes gift-open { to { transform: translate(-9px, -35px) rotate(-24deg); } }
+@media (max-width: 660px) { .organizer-forms { grid-template-columns: 1fr; } .organizer th, .organizer td { padding: 7px 5px; } }

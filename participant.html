@@ -18,7 +18,11 @@
       <form id="join-form">
         <label for="participant-name">Tu nombre</label>
         <input id="participant-name" name="name" placeholder="Ej. Camila Torres" autocomplete="name" maxlength="120" required>
-        <button class="button primary" type="submit">Enviar nombre</button>
+        <div class="phone-fields">
+          <label>Código<input name="country" value="+56" type="tel" autocomplete="tel-country-code" maxlength="4" required></label>
+          <label>WhatsApp<input name="number" type="tel" autocomplete="tel-national" placeholder="9 1234 5678" maxlength="23" required></label>
+        </div>
+        <button class="button primary" type="submit">Inscribirme</button>
         <p class="join-status" id="join-status" role="status"></p>
       </form>
     </section>

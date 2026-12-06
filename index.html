@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -7,6 +7,7 @@
   <title>Ruleta de participantes</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="/organizer.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -53,13 +54,6 @@
           <ul id="names" class="list"></ul>
           <div class="card-footer"><button id="clear-names" class="text-button danger" type="button" disabled>Eliminar todos</button></div>
         </section>
-        <section class="panel card" aria-labelledby="secret-title">
-          <div class="card-title"><span class="tile" aria-hidden="true">✦</span><h2 id="secret-title">Amigo secreto</h2></div>
-          <p class="hint secret-hint">Cuando estén todos los nombres, genera los enlaces y envía cada uno únicamente a su participante.</p>
-          <button id="secret-draw" class="button primary" type="button" disabled>Sortear amigo secreto</button>
-          <p id="secret-status" class="join-status" role="status"></p>
-          <ul id="secret-links" class="list"></ul>
-        </section>
         <section class="panel card" aria-labelledby="history-title">
           <div class="card-title"><span class="tile" aria-hidden="true">◷</span><h2 id="history-title">Historial</h2></div>
           <div class="empty" id="empty-history">Los ganadores aparecerán aquí después de cada giro.</div>
@@ -70,6 +64,56 @@
         <p class="storage join-status" id="connection" role="status"></p>
       </aside>
     </div>
+    <section class="panel card organizer" aria-labelledby="secret-title">
+      <div class="card-title"><span class="tile" aria-hidden="true">?</span><h2 id="secret-title">Amigo secreto</h2></div>
+      <div class="organizer-forms">
+        <form id="contact-form">
+          <h3>Registrar participante</h3>
+          <label>Nombre<input name="name" required maxlength="120" list="wheel-name-options"></label>
+          <datalist id="wheel-name-options"></datalist>
+          <div class="phone-fields">
+            <label>C?digo<input name="country" value="+56" required type="tel" maxlength="4"></label>
+            <label>WhatsApp<input name="number" required type="tel" maxlength="23" placeholder="9 1234 5678"></label>
+          </div>
+          <div class="organizer-actions">
+            <button class="button primary" type="submit" disabled>Guardar participante</button>
+            <button class="button" id="cancel-contact" type="button" hidden>Cancelar edici?n</button>
+          </div>
+        </form>
+        <details>
+          <summary>Configuraci?n del evento</summary>
+          <form id="event-form">
+            <label>Nombre del evento<input name="name" maxlength="120"></label>
+            <label>Fecha de intercambio<input name="date" type="date"></label>
+            <div class="organizer-fields">
+              <label>Presupuesto m?nimo (CLP)<input name="min" type="number" min="0" max="999999999"></label>
+              <label>Presupuesto m?ximo (CLP)<input name="max" type="number" min="0" max="999999999"></label>
+            </div>
+            <label>Lugar<input name="place" maxlength="200"></label>
+            <label>Mensaje personalizado<textarea name="message" maxlength="1000" rows="2"></textarea></label>
+            <label>Vencimiento (hora local de tu dispositivo)<input name="expires" type="datetime-local"></label>
+            <label class="check-field"><input name="pin" type="checkbox"> Solicitar un PIN individual al revelar</label>
+            <button class="button" type="submit" disabled>Guardar evento</button>
+          </form>
+        </details>
+      </div>
+      <div class="organizer-actions">
+        <button id="secret-draw" class="button primary" type="button" disabled>Realizar sorteo y generar enlaces</button>
+        <button id="secret-reset" class="button" type="button" disabled>Reiniciar sorteo</button>
+      </div>
+      <p id="secret-status" class="join-status" role="status"></p>
+      <div id="secret-progress" hidden>
+        <label for="reveal-progress" id="reveal-count"></label>
+        <progress id="reveal-progress"></progress>
+      </div>
+      <div class="organizer-table">
+        <table>
+          <thead><tr><th scope="col">Participante</th><th scope="col">Acciones</th><th scope="col">Estado</th></tr></thead>
+          <tbody id="secret-links"></tbody>
+        </table>
+      </div>
+      <p class="hint secret-hint">?Compartido? indica que abriste el mensaje en WhatsApp. El env?o se confirma en WhatsApp.</p>
+    </section>
   </main>
   <dialog id="result" aria-labelledby="result-title" aria-describedby="winner">
     <div class="result-content">
