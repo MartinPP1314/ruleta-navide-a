@@ -1,0 +1,27 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e1d">
+  <title>Participar en el sorteo · Giro</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/participant.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner"><span class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Giro</span></div>
+  </header>
+  <main class="join-layout">
+    <section class="panel card" aria-labelledby="join-title">
+      <h1 id="join-title">Participa en el <em>sorteo</em></h1>
+      <form id="join-form">
+        <label for="participant-name">Tu nombre</label>
+        <input id="participant-name" name="name" placeholder="Ej. Camila Torres" autocomplete="name" maxlength="120" required>
+        <button class="button primary" type="submit">Enviar nombre</button>
+        <p class="join-status" id="join-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

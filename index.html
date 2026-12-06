@@ -1,0 +1,80 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e1d">
+  <title>Ruleta de participantes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Giro</span>
+      <button id="sound" class="button sound" type="button" aria-pressed="false">Sonido desactivado</button>
+    </div>
+  </header>
+  <main class="layout">
+    <div class="intro">
+      <h1>Ruleta de <em>participantes</em></h1>
+      <p>Agrega nombres, gira la ruleta y descubre quién gana.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel stage" aria-label="Ruleta">
+        <div class="stage-head">
+          <span class="section-name">La ruleta</span>
+          <span class="count" id="count" aria-live="polite">0 participantes</span>
+        </div>
+        <div id="wheel-scroll" class="wheel-scroll" role="region" aria-label="Área de la ruleta" tabindex="0">
+          <div class="wheel-wrap" id="wheel">
+            <canvas id="disc" aria-hidden="true"></canvas>
+            <span class="pointer" aria-hidden="true"></span>
+            <button id="spin" class="spin" type="button" disabled>GIRAR</button>
+          </div>
+        </div>
+        <p class="hint" id="hint" role="status">Agrega un participante para empezar.</p>
+        <div class="wheel-actions">
+          <button id="shuffle" class="button" type="button" disabled><span aria-hidden="true">⤨</span> Mezclar</button>
+          <button id="reset" class="button" type="button" disabled><span aria-hidden="true">↻</span> Reiniciar ruleta</button>
+        </div>
+      </section>
+      <aside class="sidebar" aria-label="Administración del sorteo">
+        <section class="panel card" aria-labelledby="participants-title">
+          <div class="card-title"><span class="tile" aria-hidden="true">＋</span><h2 id="participants-title">Participantes</h2></div>
+          <form id="add-form">
+            <label for="name">Nombre del participante</label>
+            <div class="input-row">
+              <input id="name" name="name" placeholder="Ej. Camila Torres" autocomplete="off" required>
+              <button class="button primary" id="add" type="submit">Agregar</button>
+            </div>
+          </form>
+          <div class="empty" id="empty-names">Aquí aparecerán los nombres que agregues.</div>
+          <ul id="names" class="list"></ul>
+          <div class="card-footer"><button id="clear-names" class="text-button danger" type="button" disabled>Eliminar todos</button></div>
+        </section>
+        <section class="panel card" aria-labelledby="history-title">
+          <div class="card-title"><span class="tile" aria-hidden="true">◷</span><h2 id="history-title">Historial</h2></div>
+          <div class="empty" id="empty-history">Los ganadores aparecerán aquí después de cada giro.</div>
+          <ol id="history" class="list"></ol>
+          <div class="card-footer"><button id="clear-history" class="text-button danger" type="button" disabled>Limpiar historial</button></div>
+        </section>
+        <p class="storage" id="storage" role="status">Los participantes y el historial se guardan en este navegador.</p>
+        <p class="storage join-status" id="connection" role="status"></p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="result" aria-labelledby="result-title" aria-describedby="winner">
+    <div class="result-content">
+      <span class="result-icon" aria-hidden="true">✦</span>
+      <h2 id="result-title">¡Tenemos ganador!</h2>
+      <p id="winner"></p>
+      <div class="result-actions">
+        <button id="close-result" class="button" type="button">Cerrar</button>
+        <button id="again" class="button primary" type="button">Volver a girar</button>
+      </div>
+    </div>
+    <div id="confetti" aria-hidden="true"></div>
+  </dialog>
+</body>
+</html>
