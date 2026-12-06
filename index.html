@@ -53,6 +53,13 @@
           <ul id="names" class="list"></ul>
           <div class="card-footer"><button id="clear-names" class="text-button danger" type="button" disabled>Eliminar todos</button></div>
         </section>
+        <section class="panel card" aria-labelledby="secret-title">
+          <div class="card-title"><span class="tile" aria-hidden="true">✦</span><h2 id="secret-title">Amigo secreto</h2></div>
+          <p class="hint secret-hint">Cuando estén todos los nombres, genera los enlaces y envía cada uno únicamente a su participante.</p>
+          <button id="secret-draw" class="button primary" type="button" disabled>Sortear amigo secreto</button>
+          <p id="secret-status" class="join-status" role="status"></p>
+          <ul id="secret-links" class="list"></ul>
+        </section>
         <section class="panel card" aria-labelledby="history-title">
           <div class="card-title"><span class="tile" aria-hidden="true">◷</span><h2 id="history-title">Historial</h2></div>
           <div class="empty" id="empty-history">Los ganadores aparecerán aquí después de cada giro.</div>
